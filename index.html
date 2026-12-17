@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BASSER — Премиальные перевозки</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #000; --card: #111114; --card-2: #17171c; --border: #22222a;
+    --text: #f0f0f5; --muted: #6b6b7b; --accent: #38bdf8; --accent-2: #0ea5e9;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    font-size: 16px; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(56,189,248,.12), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(14,165,233,.08), transparent 45%);
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(.92); }
+    60% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes gradientMove { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(1.3); }
+  }
+
+  #login-screen {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-box {
+    width: 100%; max-width: 400px;
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border: 1px solid var(--border); border-radius: 24px;
+    padding: 36px 26px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.9);
+    animation: popIn .6s cubic-bezier(.3,.9,.4,1.2);
+    position: relative; overflow: hidden;
+  }
+  .login-box::before {
+    content: ''; position: absolute;
+    top: -2px; left: -2px; right: -2px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    background-size: 200% 100%; animation: gradientMove 3s linear infinite;
+  }
+  .logo-wrap { text-align: center; margin-bottom: 28px; }
+  .logo-icon {
+    font-size: 44px; display: inline-block;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 4px 16px rgba(56,189,248,.5));
+  }
+  .logo-text {
+    font-size: 30px; font-weight: 900; letter-spacing: 6px; margin-top: 6px;
+    background: linear-gradient(90deg, #fff, var(--accent), #fff);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientMove 3s linear infinite;
+  }
+  .logo-sub {
+    font-size: 11px; letter-spacing: 4px; color: var(--muted);
+    margin-top: 6px; text-transform: uppercase;
+  }
+  input, select {
+    width: 100%; padding: 15px 16px;
+    background: #0a0a0e; border: 1px solid var(--border);
+    border-radius: 14px; color: var(--text); font-size: 16px;
+    font-family: inherit; transition: all .25s ease; outline: none;
+    margin-bottom: 12px;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus, select:focus {
+    border-color: var(--accent); background: #0e0e14;
+    box-shadow: 0 0 0 4px rgba(56,189,248,.12);
+  }
+  .btn-primary {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #001018; border: none; border-radius: 14px;
+    font-weight: 800; font-size: 16px; font-family: inherit;
+    cursor: pointer; transition: all .25s ease;
+    position: relative; overflow: hidden; margin-top: 8px;
+    touch-action: manipulation;
+  }
+  .btn-primary:active { transform: scale(.97); }
+  .login-btn { box-shadow: 0 10px 30px -8px rgba(56,189,248,.5); }
+  .hint {
+    font-size: 12px; color: var(--muted); text-align: center;
+    margin-top: 22px; line-height: 1.8;
+  }
+  .hint b { color: var(--accent); font-weight: 600; }
+
+  #app { display: none; position: relative; z-index: 1; }
+  header {
+    background: rgba(10,10,14,.85);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 14px 18px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 18px; font-weight: 900; letter-spacing: 3px; display: flex; align-items: center; gap: 8px; }
+  header h1 .brand-icon { font-size: 20px; animation: float 3s ease-in-out infinite; }
+  header h1 .brand-text {
+    background: linear-gradient(90deg, #fff, var(--accent));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logout {
+    background: rgba(239,68,68,.12); color: #f87171;
+    border: 1px solid rgba(239,68,68,.3); padding: 9px 15px;
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+  }
+  main { padding: 18px; max-width: 1100px; margin: 0 auto; padding-bottom: 60px; }
+  .panel-title {
+    font-size: 20px; font-weight: 800; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn .4s ease;
+  }
+  .panel-title::before {
+    content: ''; width: 4px; height: 22px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    border-radius: 2px; box-shadow: 0 0 12px var(--accent);
+  }
+  .status-banner {
+    padding: 12px 16px; border-radius: 12px;
+    font-size: 13px; line-height: 1.5; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .status-banner.ok { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); color: #86efac; }
+  .status-banner.warn { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); color: #fbbf24; }
+  .status-banner .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulseDot 1.5s ease-in-out infinite; flex-shrink: 0; }
+
+  .form-grid {
+    display: grid; grid-template-columns: 1fr; gap: 14px;
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    padding: 20px; border-radius: 20px; margin-bottom: 28px;
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,.8);
+  }
+  .form-grid label {
+    font-size: 12px; color: var(--muted); display: block;
+    margin-bottom: 6px; text-transform: uppercase;
+    letter-spacing: 1px; font-weight: 600;
+  }
+  .form-grid input, .form-grid select { margin-bottom: 0; }
+  .form-grid .btn-primary {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, var(--green), #16a34a);
+    color: #fff;
+    box-shadow: 0 10px 30px -8px rgba(34,197,94,.5);
+  }
+  .section-heading {
+    font-size: 13px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 1.5px; font-weight: 700; margin: 22px 0 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-heading::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+  .order-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 18px; padding: 18px; margin-bottom: 14px;
+    border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    box-shadow: 0 10px 30px -12px rgba(0,0,0,.8);
+    animation: popIn .4s cubic-bezier(.3,.9,.4,1.2);
+  }
+  .order-card.in_progress { border-left-color: var(--amber); }
+  .order-card.completed { border-left-color: var(--green); opacity: .55; }
+  .order-info p { margin-bottom: 7px; font-size: 15px; line-height: 1.5; }
+  .order-info .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; margin-right: 6px; }
+  .order-info .phone { color: var(--accent); font-weight: 700; font-size: 16px; }
+  .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; display: inline-block; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+  .badge-new { background: rgba(56,189,248,.15); color: var(--accent); border: 1px solid rgba(56,189,248,.3); }
+  .badge-progress { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+  .badge-done { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .order-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .order-actions select { padding: 12px; font-size: 14px; background: #0a0a0e; border-radius: 10px; margin-bottom: 0; }
+  .order-actions button { padding: 12px; border-radius: 10px; border: 1px solid rgba(239,68,68,.3); background: rgba(239,68,68,.12); color: #f87171; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); font-size: 14px; }
+  .empty::before { content: '📭'; display: block; font-size: 40px; margin-bottom: 12px; opacity: .5; }
+  .driver-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 20px; padding: 22px; margin-bottom: 16px;
+    border: 1px solid var(--border); border-left: 5px solid var(--amber);
+  }
+  .driver-card .route { font-size: 16px; }
+  .driver-card .from, .driver-card .to { display: block; padding: 12px 0; line-height: 1.5; }
+  .driver-card .from b, .driver-card .to b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+  .driver-card .from::before { content: '🟢'; margin-right: 8px; }
+  .driver-card .to::before { content: '🔴'; margin-right: 8px; }
+  .driver-card .divider { height: 1px; background: var(--border); margin: 6px 0; }
+  .driver-card .btn-primary { margin-top: 16px; background: linear-gradient(135deg, var(--green), #16a34a); color: #fff; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: linear-gradient(135deg, var(--card), var(--card-2));
+    border: 1px solid var(--accent); color: var(--text);
+    padding: 14px 22px; border-radius: 14px;
+    font-size: 14px; font-weight: 600;
+    box-shadow: 0 20px 40px -10px rgba(56,189,248,.4);
+    z-index: 100; opacity: 0;
+    transition: all .4s cubic-bezier(.3,.9,.4,1.2);
+    pointer-events: none; max-width: 90%; text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  @media (min-width: 700px) {
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid .full { grid-column: 1 / -1; }
+    main { padding: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="logo-wrap">
+      <div class="logo-icon">🚐</div>
+      <div class="logo-text">BASSER</div>
+      <div class="logo-sub">Премиум перевозки</div>
+    </div>
+    <input type="text" id="login-user" placeholder="Логин" autocapitalize="none" autocomplete="username">
+    <input type="password" id="login-pass" placeholder="Пароль" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <button type="button" id="login-btn" class="btn-primary login-btn" onclick="login()">Войти в систему</button>
+    <p class="hint">
+      Диспетчер: <b>disp1</b> / <b>disp2</b> · пароль <b>1234</b><br>
+      Водитель: <b>driver1</b> / <b>driver2</b> · пароль <b>1234</b>
+    </p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <h1>
+      <span class="brand-icon">🚐</span>
+      <span class="brand-text">BASSER</span>
+    </h1>
+    <button class="logout" onclick="logout()">Выйти</button>
+  </header>
+  <main id="content"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script>
+/* ==================== ВАШИ КЛЮЧИ FIREBASE ==================== */
+var firebaseConfig = {
+  apiKey: "AIzaSyCqhJfOxXwIxtP3z5r6sSR_TPSPuowyqMo",
+  authDomain: "basser-5b312.firebaseapp.com",
+  databaseURL: "https://basser-5b312-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "basser-5b312",
+  storageBucket: "basser-5b312.firebasestorage.app",
+  messagingSenderId: "669493738433",
+  appId: "1:669493738433:web:00807a68208363b4430d40"
+};
+
+/* ==================== ПОЛЬЗОВАТЕЛИ ==================== */
+var USERS = {
+  disp1:   { pass: '1234', role: 'dispatcher', name: 'Диспетчер 1' },
+  disp2:   { pass: '1234', role: 'dispatcher', name: 'Диспетчер 2' },
+  driver1: { pass: '1234', role: 'driver', name: 'Водитель 1' },
+  driver2: { pass: '1234', role: 'driver', name: 'Водитель 2' }
+};
+
+var currentUser = null;
+var orders = [];
+var db = null;
+var ordersRef = null;
+var onlineMode = false;
+var lastOrderCount = 0;
+
+/* ==================== ИНИЦИАЛИЗАЦИЯ FIREBASE ==================== */
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    ordersRef = db.ref('orders');
+    onlineMode = true;
+    console.log('✅ Firebase подключён');
+  } catch (e) {
+    console.error('Ошибка Firebase:', e);
+    onlineMode = false;
+  }
+}
+initFirebase();
+
+/* ==================== ТОСТ ==================== */
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2200);
+}
+
+/* ==================== ВХОД / ВЫХОД ==================== */
+function login() {
+  var u = document.getElementById('login-user').value.trim();
+  var p = document.getElementById('login-pass').value.trim();
+  if (!u || !p) { showToast('⚠️ Введите логин и пароль'); return; }
+
+  if (USERS[u] && USERS[u].pass === p) {
+    currentUser = { login: u, role: USERS[u].role, name: USERS[u].name };
+    try { localStorage.setItem('basser_session', u); } catch (e) {}
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startSync();
+    showToast('👋 Добро пожаловать, ' + currentUser.name);
+  } else {
+    showToast('❌ Неверный логин или пароль');
+  }
+}
+
+function logout() {
+  currentUser = null;
+  try { localStorage.removeItem('basser_session'); } catch (e) {}
+  if (ordersRef) { try { ordersRef.off(); } catch (e) {} }
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+/* ==================== СИНХРОНИЗАЦИЯ ==================== */
+function startSync() {
+  if (!onlineMode || !ordersRef) { render(); return; }
+
+  ordersRef.on('value', function(snapshot) {
+    var data = snapshot.val() || {};
+    var newOrders = Object.keys(data).map(function(k) { return data[k]; });
+    newOrders.sort(function(a, b) { return b.created - a.created; });
+
+    if (currentUser.role === 'driver' && newOrders.length > lastOrderCount && lastOrderCount > 0) {
+      var newOnes = newOrders.filter(function(o) {
+        return o.driver === currentUser.login && o.status === 'new';
+      });
+      if (newOnes.length > 0) {
+        showToast('🔔 Новый заказ!');
+        if (navigator.vibrate) navigator.vibrate(200);
+      }
+    }
+    lastOrderCount = newOrders.length;
+    orders = newOrders;
+    render();
+  }, function(error) {
+    console.error('Ошибка чтения:', error);
+    showToast('⚠️ Ошибка подключения к базе');
+  });
+}
+
+/* ==================== РЕНДЕР ==================== */
+function render() {
+  if (!currentUser) return;
+  var content = document.getElementById('content');
+  if (currentUser.role === 'dispatcher') renderDispatcher(content);
+  else renderDriver(content);
+}
+
+function renderDispatcher(content) {
+  var active = orders.filter(function(o) { return o.status !== 'completed'; });
+  var done = orders.filter(function(o) { return o.status === 'completed'; });
+
+  var banner = onlineMode
+    ? '<div class="status-banner ok"><span class="dot"></span><b>Онлайн-режим</b> — заказы синхронизируются на всех устройствах</div>'
+    : '<div class="status-banner warn"><span class="dot"></span><b>Нет подключения</b> — проверьте интернет</div>';
+
+  var html = '<h2 class="panel-title">Панель диспетчера</h2>' + banner;
+
+  html += '<div class="form-grid">';
+  html += '<div><label>👤 Имя пассажира</label><input type="text" id="f-name" placeholder="Иван Иванов"></div>';
+  html += '<div><label>📞 Телефон для связи</label><input type="text" id="f-phone" placeholder="+7 900 000-00-00"></div>';
+  html += '<div><label>📍 Откуда забрать</label><input type="text" id="f-from" placeholder="Владивосток, ул. Светланская, 10"></div>';
+  html += '<div><label>🏁 Куда отвезти</label><input type="text" id="f-to" placeholder="Находка, ул. Ленина, 5"></div>';
+  html += '<div><label>🧭 Направление</label><select id="f-direction">';
+  html += '<option value="Владивосток → Находка">Владивосток → Находка</option>';
+  html += '<option value="Находка → Владивосток">Находка → Владивосток</option>';
+  html += '</select></div>';
+  html += '<div><label>🚗 Водитель</label><select id="f-driver">';
+  html += '<option value="driver1">Водитель 1</option>';
+  html += '<option value="driver2">Водитель 2</option>';
+  html += '</select></div>';
+  html += '<button type="button" class="btn-primary full" onclick="addOrder()">➕ Добавить заказ</button>';
+  html += '</div>';
+
+  html += '<div class="section-heading">Активные · ' + active.length + '</div>';
+  if (active.length === 0) html += '<p class="empty">Нет активных заказов</p>';
+  else html += active.map(orderCardHTML).join('');
+
+  html += '<div class="section-heading">Завершённые · ' + done.length + '</div>';
+  if (done.length === 0) html += '<p class="empty">Нет завершённых</p>';
+  else html += done.map(orderCardHTML).join('');
+
+  content.innerHTML = html;
+}
+
+function orderCardHTML(o) {
+  var statusMap = {
+    'new':         { cls: 'new',         badge: 'badge-new',      text: 'Новый' },
+    'in_progress': { cls: 'in_progress', badge: 'badge-progress', text: 'В пути' },
+    'completed':   { cls: 'completed',   badge: 'badge-done',     text: 'Выполнен' }
+  };
+  var s = statusMap[o.status] || statusMap.new;
+
+  return '<div class="order-card ' + s.cls + '">' +
+    '<div class="order-info">' +
+      '<span class="status-badge ' + s.badge + '">' + s.text + '</span>' +
+      '<p><span class="label">Пассажир</span> ' + esc(o.name) + '</p>' +
+      '<p><span class="label">Телефон</span> <span class="phone">' + esc(o.phone) + '</span></p>' +
+      '<p><span class="label">Откуда</span> ' + esc(o.from) + '</p>' +
+      '<p><span class="label">Куда</span> ' + esc(o.to) + '</p>' +
+      '<p><span class="label">Направление</span> ' + esc(o.direction) + '</p>' +
+      '<p><span class="label">Водитель</span> ' + esc(o.driver) + '</p>' +
+    '</div>' +
+    '<div class="order-actions">' +
+      '<select onchange="changeStatus(\'' + o.id + '\', this.value)">' +
+        '<option value="new"' + (o.status === 'new' ? ' selected' : '') + '>Новый</option>' +
+        '<option value="in_progress"' + (o.status === 'in_progress' ? ' selected' : '') + '>В пути</option>' +
+        '<option value="completed"' + (o.status === 'completed' ? ' selected' : '') + '>Выполнен</option>' +
+      '</select>' +
+      '<button onclick="deleteOrder(\'' + o.id + '\')">Удалить</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ==================== ДОБАВЛЕНИЕ ЗАКАЗА ==================== */
+function addOrder() {
+  var nameEl = document.getElementById('f-name');
+  var phoneEl = document.getElementById('f-phone');
+  var fromEl = document.getElementById('f-from');
+  var toEl = document.getElementById('f-to');
+  var dirEl = document.getElementById('f-direction');
+  var drvEl = document.getElementById('f-driver');
+
+  if (!nameEl || !phoneEl || !fromEl || !toEl) { showToast('⚠️ Ошибка формы'); return; }
+
+  var name = nameEl.value.trim();
+  var phone = phoneEl.value.trim();
+  var from = fromEl.value.trim();
+  var to = toEl.value.trim();
+
+  if (!name)  { showToast('⚠️ Введите имя пассажира'); nameEl.focus(); return; }
+  if (!phone) { showToast('⚠️ Введите телефон'); phoneEl.focus(); return; }
+  if (!from)  { showToast('⚠️ Введите откуда забрать'); fromEl.focus(); return; }
+  if (!to)    { showToast('⚠️ Введите куда отвезти'); toEl.focus(); return; }
+
+  var newOrder = {
+    id: Date.now().toString(),
+    name: name,
+    phone: phone,
+    from: from,
+    to: to,
+    direction: dirEl ? dirEl.value : 'Владивосток → Находка',
+    driver: drvEl ? drvEl.value : 'driver1',
+    status: 'new',
+    created: Date.now()
+  };
+
+  if (onlineMode && ordersRef) {
+    ordersRef.child(newOrder.id).set(newOrder)
+      .then(function() { console.log('✅ Заказ отправлен в Firebase'); })
+      .catch(function(err) {
+        console.error('Ошибка записи:', err);
+        showToast('⚠️ Ошибка записи. Проверьте правила Firebase.');
+      });
+  }
+
+  nameEl.value = ''; phoneEl.value = ''; fromEl.value = ''; toEl.value = '';
+  showToast('✅ Заказ добавлен');
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+
+function changeStatus(id, status) {
+  if (onlineMode && ordersRef) {
+    ordersRef.child(id).update({ status: status });
+  }
+  if (status === 'completed') showToast('✅ Заказ выполнен');
+  else if (status === 'in_progress') showToast('🚗 В пути');
+}
+
+function deleteOrder(id) {
+  if (!confirm('Удалить заказ?')) return;
+  if (onlineMode && ordersRef) {
+    ordersRef.child(id).remove();
+  }
+  showToast('🗑 Заказ удалён');
+}
+
+function renderDriver(content) {
+  var myOrders = orders.filter(function(o) {
+    return o.driver === currentUser.login && o.status !== 'completed';
+  });
+
+  var html = '<h2 class="panel-title">Мои заказы</h2>';
+  if (myOrders.length === 0) {
+    html += '<p class="empty">Нет активных заказов</p>';
+  } else {
+    html += myOrders.map(function(o) {
+      return '<div class="driver-card">' +
+        '<div class="route">' +
+          '<span class="from"><b>Забрать</b>' + esc(o.from) + '</span>' +
+          '<div class="divider"></div>' +
+          '<span class="to"><b>Отвезти</b>' + esc(o.to) + '</span>' +
+        '</div>' +
+        '<button class="btn-primary" onclick="changeStatus(\'' + o.id + '\',\'completed\')">' +
+          '✅ Заказ выполнен' +
+        '</button>' +
+      '</div>';
+    }).join('');
+  }
+  content.innerHTML = html;
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+
+/* ==================== АВТО-ВХОД ==================== */
+window.addEventListener('load', function() {
+  var saved = null;
+  try { saved = localStorage.getItem('basser_session'); } catch (e) {}
+  if (saved && USERS[saved]) {
+    currentUser = { login: saved, role: USERS[saved].role, name: USERS[saved].name };
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startSync();
+  }
+});
+</script>
+</body>
+</html>
