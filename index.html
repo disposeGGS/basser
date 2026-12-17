@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BASSER — Премиальные перевозки</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #000; --card: #111114; --card-2: #17171c; --border: #22222a;
+    --text: #f0f0f5; --muted: #6b6b7b; --accent: #38bdf8; --accent-2: #0ea5e9;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    font-size: 16px; overflow-x: hidden;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(56,189,248,.12), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(14,165,233,.08), transparent 45%);
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: scale(.92); }
+    60% { opacity: 1; transform: scale(1.02); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  @keyframes gradientMove { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(1.3); }
+  }
+
+  #login-screen {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-box {
+    width: 100%; max-width: 400px;
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border: 1px solid var(--border); border-radius: 24px;
+    padding: 36px 26px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.9);
+    animation: popIn .6s cubic-bezier(.3,.9,.4,1.2);
+    position: relative; overflow: hidden;
+  }
+  .login-box::before {
+    content: ''; position: absolute;
+    top: -2px; left: -2px; right: -2px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    background-size: 200% 100%; animation: gradientMove 3s linear infinite;
+  }
+  .logo-wrap { text-align: center; margin-bottom: 28px; }
+  .logo-icon {
+    font-size: 44px; display: inline-block;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 4px 16px rgba(56,189,248,.5));
+  }
+  .logo-text {
+    font-size: 30px; font-weight: 900; letter-spacing: 6px; margin-top: 6px;
+    background: linear-gradient(90deg, #fff, var(--accent), #fff);
+    background-size: 200% auto;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientMove 3s linear infinite;
+  }
+  .logo-sub {
+    font-size: 11px; letter-spacing: 4px; color: var(--muted);
+    margin-top: 6px; text-transform: uppercase;
+  }
+  input, select {
+    width: 100%; padding: 15px 16px;
+    background: #0a0a0e; border: 1px solid var(--border);
+    border-radius: 14px; color: var(--text); font-size: 16px;
+    font-family: inherit; transition: all .25s ease; outline: none;
+    margin-bottom: 12px;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus, select:focus {
+    border-color: var(--accent); background: #0e0e14;
+    box-shadow: 0 0 0 4px rgba(56,189,248,.12);
+  }
+  input[type="date"] { color-scheme: dark; }
+  .btn-primary {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #001018; border: none; border-radius: 14px;
+    font-weight: 800; font-size: 16px; font-family: inherit;
+    cursor: pointer; transition: all .25s ease;
+    position: relative; overflow: hidden; margin-top: 8px;
+    touch-action: manipulation;
+  }
+  .btn-primary:active { transform: scale(.97); }
+  .login-btn { box-shadow: 0 10px 30px -8px rgba(56,189,248,.5); }
+  .hint {
+    font-size: 12px; color: var(--muted); text-align: center;
+    margin-top: 22px; line-height: 1.8;
+  }
+  .hint b { color: var(--accent); font-weight: 600; }
+
+  #app { display: none; position: relative; z-index: 1; }
+  header {
+    background: rgba(10,10,14,.85);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    padding: 14px 18px; display: flex; justify-content: space-between;
+    align-items: center; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 18px; font-weight: 900; letter-spacing: 3px; display: flex; align-items: center; gap: 8px; }
+  header h1 .brand-icon { font-size: 20px; animation: float 3s ease-in-out infinite; }
+  header h1 .brand-text {
+    background: linear-gradient(90deg, #fff, var(--accent));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logout {
+    background: rgba(239,68,68,.12); color: #f87171;
+    border: 1px solid rgba(239,68,68,.3); padding: 9px 15px;
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    font-family: inherit; cursor: pointer;
+  }
+  main { padding: 14px; max-width: 1100px; margin: 0 auto; padding-bottom: 60px; }
+
+  /* ============ ВКЛАДКИ ============ */
+  .tabs {
+    display: flex; gap: 6px; margin-bottom: 18px;
+    overflow-x: auto; padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab {
+    flex: 1; min-width: 100px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 13px; font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .25s ease;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .tab:active { transform: scale(.97); }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #001018;
+    border-color: transparent;
+    box-shadow: 0 8px 24px -8px rgba(56,189,248,.6);
+  }
+  .tab .count {
+    background: rgba(0,0,0,.2);
+    padding: 2px 7px; border-radius: 10px;
+    font-size: 11px;
+  }
+  .tab.active .count { background: rgba(0,0,0,.25); }
+
+  .panel-title {
+    font-size: 18px; font-weight: 800; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn .3s ease;
+  }
+  .panel-title::before {
+    content: ''; width: 4px; height: 20px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    border-radius: 2px; box-shadow: 0 0 12px var(--accent);
+  }
+  .status-banner {
+    padding: 10px 14px; border-radius: 12px;
+    font-size: 12px; line-height: 1.5; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .status-banner.ok { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.3); color: #86efac; }
+  .status-banner.warn { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.3); color: #fbbf24; }
+  .status-banner .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulseDot 1.5s ease-in-out infinite; flex-shrink: 0; }
+
+  .form-grid {
+    display: grid; grid-template-columns: 1fr; gap: 12px;
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    padding: 18px; border-radius: 18px; margin-bottom: 22px;
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,.8);
+  }
+  .form-grid label {
+    font-size: 11px; color: var(--muted); display: block;
+    margin-bottom: 5px; text-transform: uppercase;
+    letter-spacing: 1px; font-weight: 600;
+  }
+  .form-grid input, .form-grid select { margin-bottom: 0; }
+  .form-grid .btn-primary {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, var(--green), #16a34a);
+    color: #fff;
+    box-shadow: 0 10px 30px -8px rgba(34,197,94,.5);
+  }
+  .section-heading {
+    font-size: 12px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 1.5px; font-weight: 700; margin: 20px 0 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-heading::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* ============ ГРУППЫ ПО ДАТАМ ============ */
+  .date-group {
+    margin-bottom: 18px;
+  }
+  .date-group-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; margin-bottom: 10px;
+    background: linear-gradient(135deg, rgba(56,189,248,.15), rgba(14,165,233,.08));
+    border: 1px solid rgba(56,189,248,.3);
+    border-radius: 12px;
+    font-weight: 800; font-size: 14px;
+    color: var(--accent);
+  }
+  .date-group-header.today {
+    background: linear-gradient(135deg, rgba(34,197,94,.18), rgba(22,163,74,.08));
+    border-color: rgba(34,197,94,.4);
+    color: #86efac;
+  }
+  .date-group-header.tomorrow {
+    background: linear-gradient(135deg, rgba(245,158,11,.18), rgba(217,119,6,.08));
+    border-color: rgba(245,158,11,.4);
+    color: #fbbf24;
+  }
+  .date-group-header .ico { font-size: 16px; }
+  .date-group-header .count {
+    margin-left: auto;
+    background: rgba(0,0,0,.3);
+    padding: 2px 8px; border-radius: 10px;
+    font-size: 12px;
+  }
+
+  .order-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    box-shadow: 0 10px 30px -12px rgba(0,0,0,.8);
+    animation: popIn .4s cubic-bezier(.3,.9,.4,1.2);
+  }
+  .order-card.in_progress { border-left-color: var(--amber); }
+  .order-card.completed { border-left-color: var(--green); opacity: .55; }
+  .order-info p { margin-bottom: 6px; font-size: 14px; line-height: 1.5; }
+  .order-info .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-right: 6px; }
+  .order-info .phone { color: var(--accent); font-weight: 700; font-size: 15px; }
+  .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 800; display: inline-block; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+  .badge-new { background: rgba(56,189,248,.15); color: var(--accent); border: 1px solid rgba(56,189,248,.3); }
+  .badge-progress { background: rgba(245,158,11,.15); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+  .badge-done { background: rgba(34,197,94,.15); color: var(--green); border: 1px solid rgba(34,197,94,.3); }
+  .order-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .order-actions select { padding: 11px; font-size: 13px; background: #0a0a0e; border-radius: 10px; margin-bottom: 0; }
+  .order-actions button { padding: 11px; border-radius: 10px; border: 1px solid rgba(239,68,68,.3); background: rgba(239,68,68,.12); color: #f87171; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+  .empty::before { content: '📭'; display: block; font-size: 36px; margin-bottom: 10px; opacity: .5; }
+
+  /* ============ КАРТОЧКА ВОДИТЕЛЯ ============ */
+  .driver-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 18px; padding: 18px; margin-bottom: 14px;
+    border: 1px solid var(--border); border-left: 5px solid var(--amber);
+  }
+  .driver-card.completed-card { opacity: .75; border-left-color: var(--green); }
+  .driver-card .passenger {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 12px; margin-bottom: 12px;
+    background: rgba(56,189,248,.08);
+    border: 1px solid rgba(56,189,248,.2);
+    border-radius: 12px;
+  }
+  .driver-card .passenger .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 17px; color: #001018; flex-shrink: 0;
+  }
+  .driver-card .passenger .name { font-weight: 700; font-size: 16px; line-height: 1.3; }
+  .driver-card .passenger .name small {
+    display: block; font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 600; margin-bottom: 2px;
+  }
+  .driver-card .driver-date {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; margin-bottom: 12px;
+    background: rgba(245,158,11,.15);
+    border: 1px solid rgba(245,158,11,.35);
+    border-radius: 10px;
+    font-weight: 700; font-size: 14px;
+    color: #fbbf24;
+  }
+  .driver-card .driver-date.today {
+    background: rgba(34,197,94,.15);
+    border-color: rgba(34,197,94,.35);
+    color: #86efac;
+  }
+  .driver-card .route { font-size: 15px; }
+  .driver-card .from, .driver-card .to { display: block; padding: 10px 0; line-height: 1.5; }
+  .driver-card .from b, .driver-card .to b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+  .driver-card .from::before { content: '🟢'; margin-right: 6px; }
+  .driver-card .to::before { content: '🔴'; margin-right: 6px; }
+  .driver-card .divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .driver-card .call-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px; margin-top: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #001018; border: none; border-radius: 12px;
+    font-weight: 800; font-size: 15px; font-family: inherit;
+    text-decoration: none; cursor: pointer;
+    box-shadow: 0 10px 30px -8px rgba(56,189,248,.5);
+  }
+  .driver-card .call-btn:active { transform: scale(.97); }
+  .driver-card.completed-card .call-btn { background: rgba(56,189,248,.25); color: var(--text); box-shadow: none; }
+  .driver-card .btn-primary {
+    margin-top: 10px;
+    background: linear-gradient(135deg, var(--green), #16a34a);
+    color: #fff;
+  }
+  .driver-card .btn-restore {
+    background: linear-gradient(135deg, var(--amber), #d97706);
+    color: #fff;
+    box-shadow: 0 10px 30px -8px rgba(245,158,11,.5);
+  }
+
+  /* ============ УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ ============ */
+  .driver-admin-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent-2);
+  }
+  .driver-admin-card h4 { font-size: 15px; margin-bottom: 10px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .driver-admin-card h4 .role-tag {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 8px;
+    background: rgba(56,189,248,.15); color: var(--accent);
+    font-weight: 700;
+  }
+  .driver-admin-card h4 .role-tag.dispatcher {
+    background: rgba(245,158,11,.15); color: var(--amber);
+  }
+  .driver-admin-card .row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 10px;
+  }
+  .driver-admin-card label {
+    font-size: 10px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .8px; display: block; margin-bottom: 4px; font-weight: 600;
+  }
+  .driver-admin-card input { padding: 10px; margin-bottom: 0; font-size: 14px; }
+  .driver-admin-card .actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    margin-top: 10px;
+  }
+  .driver-admin-card .btn-save {
+    background: linear-gradient(135deg, var(--green), #16a34a);
+    color: #fff; border: none; padding: 11px; border-radius: 10px;
+    font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer;
+  }
+  .driver-admin-card .btn-delete {
+    background: rgba(239,68,68,.12); color: #f87171;
+    border: 1px solid rgba(239,68,68,.3); padding: 11px; border-radius: 10px;
+    font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer;
+  }
+  .add-driver-btn {
+    width: 100%; padding: 13px; border-radius: 12px;
+    background: rgba(56,189,248,.1); color: var(--accent);
+    border: 2px dashed rgba(56,189,248,.4);
+    font-weight: 700; font-size: 14px; font-family: inherit;
+    cursor: pointer; margin-bottom: 10px;
+  }
+  .add-driver-btn.dispatcher {
+    background: rgba(245,158,11,.1); color: var(--amber);
+    border-color: rgba(245,158,11,.4);
+  }
+  .add-driver-btn:active { transform: scale(.98); }
+
+  /* ============ НАСТРОЙКИ ============ */
+  .settings-card {
+    background: linear-gradient(160deg, var(--card), var(--card-2));
+    border-radius: 16px; padding: 18px; margin-bottom: 16px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--amber);
+  }
+  .settings-card h4 { font-size: 15px; margin-bottom: 12px; color: var(--amber); }
+  .settings-card label {
+    font-size: 10px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: .8px; display: block; margin-bottom: 4px; font-weight: 600;
+  }
+  .settings-card input { padding: 12px; margin-bottom: 10px; font-size: 15px; }
+  .settings-card .btn-save {
+    background: linear-gradient(135deg, var(--green), #16a34a);
+    color: #fff; border: none; padding: 13px; border-radius: 10px;
+    font-weight: 700; font-size: 14px; font-family: inherit;
+    cursor: pointer; width: 100%; margin-top: 4px;
+  }
+
+  /* Машина водителя */
+  .car-info {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .car-info .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    background: rgba(56,189,248,.1);
+    border: 1px solid rgba(56,189,248,.25);
+    border-radius: 8px;
+    color: var(--accent);
+    font-weight: 600; font-size: 12px;
+  }
+  .car-info .chip.places { background: rgba(34,197,94,.1); border-color: rgba(34,197,94,.25); color: #86efac; }
+  .car-info .chip.color-chip { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.25); color: #fbbf24; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: linear-gradient(135deg, var(--card), var(--card-2));
+    border: 1px solid var(--accent); color: var(--text);
+    padding: 14px 22px; border-radius: 14px;
+    font-size: 14px; font-weight: 600;
+    box-shadow: 0 20px 40px -10px rgba(56,189,248,.4);
+    z-index: 100; opacity: 0;
+    transition: all .4s cubic-bezier(.3,.9,.4,1.2);
+    pointer-events: none; max-width: 90%; text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  @media (min-width: 700px) {
+    .form-grid { grid-template-columns: 1fr 1fr; }
+    .form-grid .full { grid-column: 1 / -1; }
+    main { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="logo-wrap">
+      <div class="logo-icon">🚐</div>
+      <div class="logo-text">BASSER</div>
+      <div class="logo-sub">Премиум перевозки</div>
+    </div>
+    <input type="text" id="login-user" placeholder="Логин" autocapitalize="none" autocomplete="username">
+    <input type="password" id="login-pass" placeholder="Пароль" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <button type="button" id="login-btn" class="btn-primary login-btn" onclick="login()">Войти в систему</button>
+    <p class="hint">
+      Вход для диспетчера и водителей<br>
+      <small>Логины и пароли управляются из панели диспетчера</small>
+    </p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <h1>
+      <span class="brand-icon">🚐</span>
+      <span class="brand-text">BASSER</span>
+    </h1>
+    <button class="logout" onclick="logout()">Выйти</button>
+  </header>
+  <main id="content"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script>
+/* ==================== ВАШИ КЛЮЧИ FIREBASE ==================== */
+var firebaseConfig = {
+  apiKey: "AIzaSyCqhJfOxXwIxtP3z5r6sSR_TPSPuowyqMo",
+  authDomain: "basser-5b312.firebaseapp.com",
+  databaseURL: "https://basser-5b312-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "basser-5b312",
+  storageBucket: "basser-5b312.firebasestorage.app",
+  messagingSenderId: "669493738433",
+  appId: "1:669493738433:web:00807a68208363b4430d40"
+};
+
+var users = {};
+var currentUser = null;
+var orders = [];
+var db = null;
+var ordersRef = null;
+var usersRef = null;
+var onlineMode = false;
+var lastOrderCount = 0;
+
+var dispTab = 'orders';   // orders | drivers | settings
+var driverTab = 'active'; // active | done | car
+
+/* ==================== ДАТЫ ==================== */
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+function parseDate(s) {
+  if (!s) return null;
+  var parts = s.split('-');
+  if (parts.length !== 3) return null;
+  return new Date(+parts[0], +parts[1] - 1, +parts[2]);
+}
+
+function formatDateRu(s) {
+  var d = parseDate(s);
+  if (!d) return '—';
+  var months = ['января','февраля','марта','апреля','мая','июня',
+                'июля','августа','сентября','октября','ноября','декабря'];
+  return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function dateLabel(s) {
+  if (!s) return 'Без даты';
+  var today = todayStr();
+  var t = parseDate(today);
+  var d = parseDate(s);
+  if (!d) return formatDateRu(s);
+  var diff = Math.round((d - t) / 86400000);
+  if (diff === 0) return 'Сегодня · ' + formatDateRu(s);
+  if (diff === 1) return 'Завтра · ' + formatDateRu(s);
+  if (diff === -1) return 'Вчера · ' + formatDateRu(s);
+  if (diff > 1 && diff < 7) {
+    var days = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+    return 'Через ' + diff + ' дн. (' + days[d.getDay()] + ') · ' + formatDateRu(s);
+  }
+  return formatDateRu(s);
+}
+
+function dateGroupClass(s) {
+  if (!s) return '';
+  var today = todayStr();
+  var t = parseDate(today);
+  var d = parseDate(s);
+  if (!d) return '';
+  var diff = Math.round((d - t) / 86400000);
+  if (diff === 0) return 'today';
+  if (diff === 1) return 'tomorrow';
+  return '';
+}
+
+/* ==================== ИНИЦИАЛИЗАЦИЯ ==================== */
+function initFirebase() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    ordersRef = db.ref('orders');
+    usersRef = db.ref('users');
+    onlineMode = true;
+
+    usersRef.on('value', function(snap) {
+      var data = snap.val();
+      if (data && Object.keys(data).length > 0) {
+        users = data;
+      } else {
+        createDefaultUsers();
+      }
+      if (currentUser) render();
+    });
+  } catch (e) {
+    console.error('Ошибка Firebase:', e);
+    onlineMode = false;
+    createDefaultUsers();
+  }
+}
+
+function createDefaultUsers() {
+  users = {
+    disp1:   { pass: '1234', role: 'dispatcher', name: 'Диспетчер 1' },
+    disp2:   { pass: '1234', role: 'dispatcher', name: 'Диспетчер 2' },
+    driver1: { pass: '1234', role: 'driver', name: 'Водитель 1',
+               car: 'Toyota Alphard', number: 'А123ВВ', color: 'Чёрный', places: 6 },
+    driver2: { pass: '1234', role: 'driver', name: 'Водитель 2',
+               car: 'Mercedes V-Class', number: 'В456ЕК', color: 'Белый', places: 7 }
+  };
+  if (onlineMode && usersRef) {
+    usersRef.set(users).catch(function(e) { console.error('Ошибка сохранения:', e); });
+  }
+}
+initFirebase();
+
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2200);
+}
+
+/* ==================== ВХОД / ВЫХОД ==================== */
+function login() {
+  var u = document.getElementById('login-user').value.trim();
+  var p = document.getElementById('login-pass').value.trim();
+  if (!u || !p) { showToast('⚠️ Введите логин и пароль'); return; }
+
+  var user = users[u];
+  if (user && user.pass === p) {
+    currentUser = { login: u, role: user.role, name: user.name };
+    dispTab = 'orders';
+    driverTab = 'active';
+    try { localStorage.setItem('basser_session', u); } catch (e) {}
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startSync();
+    showToast('👋 Добро пожаловать, ' + currentUser.name);
+  } else {
+    showToast('❌ Неверный логин или пароль');
+  }
+}
+
+function logout() {
+  currentUser = null;
+  try { localStorage.removeItem('basser_session'); } catch (e) {}
+  if (ordersRef) { try { ordersRef.off(); } catch (e) {} }
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+/* ==================== СИНХРОНИЗАЦИЯ ==================== */
+function startSync() {
+  if (!onlineMode || !ordersRef) { render(); return; }
+
+  ordersRef.on('value', function(snapshot) {
+    var data = snapshot.val() || {};
+    var newOrders = Object.keys(data).map(function(k) { return data[k]; });
+    newOrders.sort(function(a, b) { return b.created - a.created; });
+
+    if (currentUser.role === 'driver' && newOrders.length > lastOrderCount && lastOrderCount > 0) {
+      var newOnes = newOrders.filter(function(o) {
+        return o.driver === currentUser.login && o.status === 'new';
+      });
+      if (newOnes.length > 0) {
+        showToast('🔔 Новый заказ!');
+        if (navigator.vibrate) navigator.vibrate(200);
+      }
+    }
+    lastOrderCount = newOrders.length;
+    orders = newOrders;
+    render();
+  }, function(error) {
+    console.error('Ошибка чтения:', error);
+    showToast('⚠️ Ошибка подключения к базе');
+  });
+}
+
+/* ==================== РЕНДЕР ==================== */
+function render() {
+  if (!currentUser) return;
+  var content = document.getElementById('content');
+  if (currentUser.role === 'dispatcher') renderDispatcher(content);
+  else renderDriver(content);
+}
+
+/* ==================== ДИСПЕТЧЕР ==================== */
+function renderDispatcher(content) {
+  var active = orders.filter(function(o) { return o.status !== 'completed'; });
+  var done = orders.filter(function(o) { return o.status === 'completed'; });
+
+  var banner = onlineMode
+    ? '<div class="status-banner ok"><span class="dot"></span><b>Онлайн-режим</b> — всё синхронизируется</div>'
+    : '<div class="status-banner warn"><span class="dot"></span><b>Нет подключения</b></div>';
+
+  var tabsHtml = '<div class="tabs">' +
+    '<button class="tab ' + (dispTab === 'orders' ? 'active' : '') + '" onclick="setDispTab(\'orders\')">📦 Заказы <span class="count">' + active.length + '</span></button>' +
+    '<button class="tab ' + (dispTab === 'drivers' ? 'active' : '') + '" onclick="setDispTab(\'drivers\')">👥 Пользователи</button>' +
+    '<button class="tab ' + (dispTab === 'settings' ? 'active' : '') + '" onclick="setDispTab(\'settings\')">⚙️ Настройки</button>' +
+  '</div>';
+
+  var html = '<h2 class="panel-title">' + esc(currentUser.name) + '</h2>' + banner + tabsHtml;
+
+  if (dispTab === 'orders') {
+    html += renderDispOrders(active, done);
+  } else if (dispTab === 'drivers') {
+    html += renderDispUsers();
+  } else {
+    html += renderDispSettings();
+  }
+
+  content.innerHTML = html;
+}
+
+function setDispTab(tab) { dispTab = tab; render(); }
+
+/* ---------- ЗАКАЗЫ С ГРУППИРОВКОЙ ПО ДАТАМ ---------- */
+function renderDispOrders(active, done) {
+  var driverOptions = '';
+  Object.keys(users).forEach(function(login) {
+    if (users[login].role === 'driver') {
+      var d = users[login];
+      var label = d.name + (d.car ? ' · ' + d.car : '');
+      driverOptions += '<option value="' + login + '">' + esc(label) + '</option>';
+    }
+  });
+
+  var html = '<div class="form-grid">';
+  html += '<div><label>👤 Имя пассажира</label><input type="text" id="f-name" placeholder="Иван Иванов"></div>';
+  html += '<div><label>📞 Телефон для связи</label><input type="text" id="f-phone" placeholder="+7 900 000-00-00"></div>';
+  html += '<div><label>📍 Откуда забрать</label><input type="text" id="f-from" placeholder="Владивосток, ул. Светланская, 10"></div>';
+  html += '<div><label>🏁 Куда отвезти</label><input type="text" id="f-to" placeholder="Находка, ул. Ленина, 5"></div>';
+  html += '<div><label>📅 Дата выезда</label><input type="date" id="f-date" value="' + todayStr() + '"></div>';
+  html += '<div><label>🧭 Направление</label><select id="f-direction">';
+  html += '<option value="Владивосток → Находка">Владивосток → Находка</option>';
+  html += '<option value="Находка → Владивосток">Находка → Владивосток</option>';
+  html += '</select></div>';
+  html += '<div class="full"><label>🚗 Водитель</label><select id="f-driver">' + driverOptions + '</select></div>';
+  html += '<button type="button" class="btn-primary full" onclick="addOrder()">➕ Добавить заказ</button>';
+  html += '</div>';
+
+  /* Активные — группируем по дате */
+  html += '<div class="section-heading">Активные · ' + active.length + '</div>';
+  if (active.length === 0) {
+    html += '<p class="empty">Нет активных заказов</p>';
+  } else {
+    html += groupOrdersByDate(active);
+  }
+
+  /* Завершённые */
+  html += '<div class="section-heading">Завершённые · ' + done.length + '</div>';
+  if (done.length === 0) {
+    html += '<p class="empty">Нет завершённых</p>';
+  } else {
+    html += groupOrdersByDate(done, true);
+  }
+
+  return html;
+}
+
+function groupOrdersByDate(list, collapsed) {
+  /* Сортируем по дате выезда, потом по времени создания */
+  var sorted = list.slice().sort(function(a, b) {
+    var da = a.date || '9999-99-99';
+    var db = b.date || '9999-99-99';
+    if (da !== db) return da < db ? -1 : 1;
+    return b.created - a.created;
+  });
+
+  var groups = {};
+  sorted.forEach(function(o) {
+    var key = o.date || 'Без даты';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(o);
+  });
+
+  var keys = Object.keys(groups).sort();
+  var html = '';
+
+  keys.forEach(function(key) {
+    var items = groups[key];
+    var cls = dateGroupClass(key);
+    var label = dateLabel(key);
+    html += '<div class="date-group">';
+    html += '<div class="date-group-header ' + cls + '">' +
+      '<span class="ico">📅</span>' +
+      '<span>' + esc(label) + '</span>' +
+      '<span class="count">' + items.length + '</span>' +
+      '</div>';
+    html += items.map(orderCardHTML).join('');
+    html += '</div>';
+  });
+
+  return html;
+}
+
+function orderCardHTML(o) {
+  var statusMap = {
+    'new':         { cls: 'new',         badge: 'badge-new',      text: 'Новый' },
+    'in_progress': { cls: 'in_progress', badge: 'badge-progress', text: 'В пути' },
+    'completed':   { cls: 'completed',   badge: 'badge-done',     text: 'Выполнен' }
+  };
+  var s = statusMap[o.status] || statusMap.new;
+
+  var dateLine = o.date
+    ? '<p><span class="label">Дата</span> ' + esc(dateLabel(o.date)) + '</p>'
+    : '';
+
+  return '<div class="order-card ' + s.cls + '">' +
+    '<div class="order-info">' +
+      '<span class="status-badge ' + s.badge + '">' + s.text + '</span>' +
+      '<p><span class="label">Пассажир</span> ' + esc(o.name) + '</p>' +
+      '<p><span class="label">Телефон</span> <span class="phone">' + esc(o.phone) + '</span></p>' +
+      dateLine +
+      '<p><span class="label">Откуда</span> ' + esc(o.from) + '</p>' +
+      '<p><span class="label">Куда</span> ' + esc(o.to) + '</p>' +
+      '<p><span class="label">Направление</span> ' + esc(o.direction) + '</p>' +
+      '<p><span class="label">Водитель</span> ' + esc(o.driver) + '</p>' +
+    '</div>' +
+    '<div class="order-actions">' +
+      '<select onchange="changeStatus(\'' + o.id + '\', this.value)">' +
+        '<option value="new"' + (o.status === 'new' ? ' selected' : '') + '>Новый</option>' +
+        '<option value="in_progress"' + (o.status === 'in_progress' ? ' selected' : '') + '>В пути</option>' +
+        '<option value="completed"' + (o.status === 'completed' ? ' selected' : '') + '>Выполнен</option>' +
+      '</select>' +
+      '<button onclick="deleteOrder(\'' + o.id + '\')">Удалить</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/* ==================== ДОБАВЛЕНИЕ ЗАКАЗА ==================== */
+function addOrder() {
+  var nameEl = document.getElementById('f-name');
+  var phoneEl = document.getElementById('f-phone');
+  var fromEl = document.getElementById('f-from');
+  var toEl = document.getElementById('f-to');
+  var dateEl = document.getElementById('f-date');
+  var dirEl = document.getElementById('f-direction');
+  var drvEl = document.getElementById('f-driver');
+
+  if (!nameEl || !phoneEl || !fromEl || !toEl) { showToast('⚠️ Ошибка формы'); return; }
+
+  var name = nameEl.value.trim();
+  var phone = phoneEl.value.trim();
+  var from = fromEl.value.trim();
+  var to = toEl.value.trim();
+  var date = dateEl ? dateEl.value : todayStr();
+
+  if (!name)  { showToast('⚠️ Введите имя'); nameEl.focus(); return; }
+  if (!phone) { showToast('⚠️ Введите телефон'); phoneEl.focus(); return; }
+  if (!from)  { showToast('⚠️ Введите откуда'); fromEl.focus(); return; }
+  if (!to)    { showToast('⚠️ Введите куда'); toEl.focus(); return; }
+  if (!date)  { showToast('⚠️ Выберите дату'); if (dateEl) dateEl.focus(); return; }
+
+  var newOrder = {
+    id: Date.now().toString(),
+    name: name, phone: phone, from: from, to: to,
+    date: date,
+    direction: dirEl ? dirEl.value : 'Владивосток → Находка',
+    driver: drvEl ? drvEl.value : 'driver1',
+    status: 'new',
+    created: Date.now()
+  };
+
+  if (onlineMode && ordersRef) {
+    ordersRef.child(newOrder.id).set(newOrder).catch(function(err) {
+      console.error('Ошибка записи:', err);
+      showToast('⚠️ Ошибка записи');
+    });
+  }
+
+  nameEl.value = ''; phoneEl.value = ''; fromEl.value = ''; toEl.value = '';
+  if (dateEl) dateEl.value = todayStr();
+  showToast('✅ Заказ добавлен');
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+
+function changeStatus(id, status) {
+  if (onlineMode && ordersRef) ordersRef.child(id).update({ status: status });
+  if (status === 'completed') showToast('✅ Заказ выполнен');
+  else if (status === 'in_progress') showToast('🚗 В пути');
+  else if (status === 'new') showToast('🆕 Новый');
+}
+
+function deleteOrder(id) {
+  if (!confirm('Удалить заказ?')) return;
+  if (onlineMode && ordersRef) ordersRef.child(id).remove();
+  showToast('🗑 Удалён');
+}
+
+/* ==================== ПОЛЬЗОВАТЕЛИ (вкладка) ==================== */
+function renderDispUsers() {
+  var html = '';
+  html += '<button class="add-driver-btn" onclick="addNewDriver()">➕ Добавить водителя</button>';
+  html += '<button class="add-driver-btn dispatcher" onclick="addNewDispatcher()">➕ Добавить диспетчера</button>';
+
+  var drivers = [];
+  var dispatchers = [];
+  Object.keys(users).sort().forEach(function(login) {
+    if (login === currentUser.login) return;
+    if (users[login].role === 'driver') drivers.push(login);
+    else dispatchers.push(login);
+  });
+
+  if (dispatchers.length > 0) {
+    html += '<div class="section-heading">Диспетчеры · ' + dispatchers.length + '</div>';
+    dispatchers.forEach(function(login) { html += userAdminCardHTML(login, users[login]); });
+  }
+
+  if (drivers.length > 0) {
+    html += '<div class="section-heading">Водители · ' + drivers.length + '</div>';
+    drivers.forEach(function(login) { html += userAdminCardHTML(login, users[login]); });
+  }
+
+  if (drivers.length === 0 && dispatchers.length === 0) {
+    html += '<p class="empty">Других пользователей нет</p>';
+  }
+
+  return html;
+}
+
+function userAdminCardHTML(login, u) {
+  var isDriver = u.role === 'driver';
+  var roleIcon = isDriver ? '🚗' : '👨‍💼';
+  var roleText = isDriver ? 'Водитель' : 'Диспетчер';
+
+  var html = '<div class="driver-admin-card">' +
+    '<h4>' + roleIcon + ' ' + esc(u.name) + ' <span class="role-tag ' + (isDriver ? '' : 'dispatcher') + '">' + roleText + '</span></h4>' +
+    '<div class="row">' +
+      '<div><label>Логин</label><input type="text" id="u-login-' + login + '" value="' + esc(login) + '" autocapitalize="none"></div>' +
+      '<div><label>Пароль</label><input type="text" id="u-pass-' + login + '" value="' + esc(u.pass) + '"></div>' +
+      '<div><label>Имя</label><input type="text" id="u-name-' + login + '" value="' + esc(u.name) + '"></div>';
+
+  if (isDriver) {
+    html += '<div><label>Машина</label><input type="text" id="u-car-' + login + '" value="' + esc(u.car || '') + '"></div>' +
+            '<div><label>Цвет</label><input type="text" id="u-color-' + login + '" value="' + esc(u.color || '') + '"></div>' +
+            '<div><label>Номер</label><input type="text" id="u-number-' + login + '" value="' + esc(u.number || '') + '"></div>' +
+            '<div><label>Мест</label><input type="number" id="u-places-' + login + '" value="' + (u.places || '') + '"></div>';
+  }
+
+  html += '</div>' +
+    '<div class="actions">' +
+      '<button class="btn-save" onclick="saveUser(\'' + login + '\')">💾 Сохранить</button>' +
+      '<button class="btn-delete" onclick="deleteUser(\'' + login + '\')">🗑 Удалить</button>' +
+    '</div>' +
+  '</div>';
+
+  return html;
+}
+
+function addNewDriver() {
+  var count = Object.keys(users).filter(function(k) { return users[k].role === 'driver'; }).length;
+  var newLogin = 'driver' + (count + 1);
+  while (users[newLogin]) newLogin += '_';
+  users[newLogin] = {
+    pass: '1234', role: 'driver', name: 'Новый водитель',
+    car: '', color: '', number: '', places: 4
+  };
+  if (onlineMode && usersRef) usersRef.child(newLogin).set(users[newLogin]);
+  showToast('✅ Водитель ' + newLogin + ' добавлен');
+  render();
+}
+
+function addNewDispatcher() {
+  var count = Object.keys(users).filter(function(k) { return users[k].role === 'dispatcher'; }).length;
+  var newLogin = 'disp' + (count + 1);
+  while (users[newLogin]) newLogin += '_';
+  users[newLogin] = { pass: '1234', role: 'dispatcher', name: 'Диспетчер ' + (count + 1) };
+  if (onlineMode && usersRef) usersRef.child(newLogin).set(users[newLogin]);
+  showToast('✅ Диспетчер ' + newLogin + ' добавлен');
+  render();
+}
+
+function saveUser(oldLogin) {
+  var newLogin = document.getElementById('u-login-' + oldLogin).value.trim();
+  var pass = document.getElementById('u-pass-' + oldLogin).value.trim();
+  var name = document.getElementById('u-name-' + oldLogin).value.trim();
+
+  if (!newLogin || !pass || !name) { showToast('⚠️ Заполните логин, пароль и имя'); return; }
+
+  var oldUser = users[oldLogin];
+  var updated = { pass: pass, role: oldUser.role, name: name };
+
+  if (oldUser.role === 'driver') {
+    var carEl = document.getElementById('u-car-' + oldLogin);
+    var colorEl = document.getElementById('u-color-' + oldLogin);
+    var numberEl = document.getElementById('u-number-' + oldLogin);
+    var placesEl = document.getElementById('u-places-' + oldLogin);
+    updated.car = carEl ? carEl.value.trim() : '';
+    updated.color = colorEl ? colorEl.value.trim() : '';
+    updated.number = numberEl ? numberEl.value.trim() : '';
+    updated.places = placesEl ? (parseInt(placesEl.value, 10) || 0) : 0;
+  }
+
+  if (newLogin !== oldLogin) {
+    delete users[oldLogin];
+    if (onlineMode && usersRef) usersRef.child(oldLogin).remove();
+  }
+  users[newLogin] = updated;
+  if (onlineMode && usersRef) usersRef.child(newLogin).set(updated);
+
+  showToast('✅ Сохранено');
+  render();
+}
+
+function deleteUser(login) {
+  if (login === currentUser.login) { showToast('⚠️ Нельзя удалить себя'); return; }
+  if (!confirm('Удалить пользователя ' + login + '?')) return;
+  delete users[login];
+  if (onlineMode && usersRef) usersRef.child(login).remove();
+  showToast('🗑 Удалён');
+  render();
+}
+
+/* ==================== НАСТРОЙКИ ДИСПЕТЧЕРА ==================== */
+function renderDispSettings() {
+  var me = users[currentUser.login] || {};
+  return '<div class="settings-card">' +
+    '<h4>🔐 Мои данные</h4>' +
+    '<label>Мой логин</label>' +
+    '<input type="text" id="set-login" value="' + esc(currentUser.login) + '" autocapitalize="none">' +
+    '<label>Мой пароль</label>' +
+    '<input type="text" id="set-pass" value="' + esc(me.pass || '') + '">' +
+    '<label>Моё имя</label>' +
+    '<input type="text" id="set-name" value="' + esc(currentUser.name) + '">' +
+    '<button class="btn-save" onclick="saveDispatcherSettings()">💾 Сохранить</button>' +
+  '</div>' +
+  '<p style="color:var(--muted); font-size:13px; text-align:center; padding:16px;">' +
+    'Чтобы менять пароли других пользователей, перейдите на вкладку <b style="color:var(--accent);">👥 Пользователи</b>' +
+  '</p>';
+}
+
+function saveDispatcherSettings() {
+  var newLogin = document.getElementById('set-login').value.trim();
+  var newPass = document.getElementById('set-pass').value.trim();
+  var newName = document.getElementById('set-name').value.trim();
+  if (!newLogin || !newPass || !newName) { showToast('⚠️ Заполните все поля'); return; }
+
+  var oldLogin = currentUser.login;
+  var updated = { pass: newPass, role: 'dispatcher', name: newName };
+
+  if (newLogin !== oldLogin) {
+    delete users[oldLogin];
+    if (onlineMode && usersRef) usersRef.child(oldLogin).remove();
+  }
+  users[newLogin] = updated;
+  if (onlineMode && usersRef) usersRef.child(newLogin).set(updated);
+
+  currentUser.login = newLogin;
+  currentUser.name = newName;
+  try { localStorage.setItem('basser_session', newLogin); } catch (e) {}
+  showToast('✅ Сохранено');
+  render();
+}
+
+/* ==================== ВОДИТЕЛЬ ==================== */
+function renderDriver(content) {
+  var myActive = orders.filter(function(o) {
+    return o.driver === currentUser.login && o.status !== 'completed';
+  });
+  var myDone = orders.filter(function(o) {
+    return o.driver === currentUser.login && o.status === 'completed';
+  });
+
+  var tabsHtml = '<div class="tabs">' +
+    '<button class="tab ' + (driverTab === 'active' ? 'active' : '') + '" onclick="setDriverTab(\'active\')">📋 Активные <span class="count">' + myActive.length + '</span></button>' +
+    '<button class="tab ' + (driverTab === 'done' ? 'active' : '') + '" onclick="setDriverTab(\'done\')">✅ Завершённые <span class="count">' + myDone.length + '</span></button>' +
+    '<button class="tab ' + (driverTab === 'car' ? 'active' : '') + '" onclick="setDriverTab(\'car\')">🚗 Моя машина</button>' +
+  '</div>';
+
+  var html = '<h2 class="panel-title">' + esc(currentUser.name) + '</h2>' + tabsHtml;
+
+  if (driverTab === 'active') {
+    if (myActive.length === 0) html += '<p class="empty">Нет активных заказов</p>';
+    else html += groupOrdersByDate(myActive).replace(/order-card/g, 'driver-card').length ? groupActiveForDriver(myActive) : '';
+  } else if (driverTab === 'done') {
+    if (myDone.length === 0) html += '<p class="empty">Нет завершённых</p>';
+    else html += myDone.map(function(o) { return driverCardHTML(o, true); }).join('');
+  } else {
+    var me = users[currentUser.login] || {};
+    html += '<div class="car-info">';
+    if (me.car) html += '<span class="chip">🚗 ' + esc(me.car) + '</span>';
+    if (me.number) html += '<span class="chip">🔢 ' + esc(me.number) + '</span>';
+    if (me.color) html += '<span class="chip color-chip">🎨 ' + esc(me.color) + '</span>';
+    if (me.places) html += '<span class="chip places">💺 ' + esc(me.places) + ' мест</span>';
+    html += '</div>';
+    if (!me.car && !me.number && !me.color && !me.places) {
+      html += '<p style="color:var(--muted); font-size:13px; text-align:center; padding:20px;">Данные о машине заполняет диспетчер</p>';
+    }
+  }
+
+  content.innerHTML = html;
+}
+
+function groupActiveForDriver(list) {
+  var sorted = list.slice().sort(function(a, b) {
+    var da = a.date || '9999-99-99';
+    var db = b.date || '9999-99-99';
+    if (da !== db) return da < db ? -1 : 1;
+    return b.created - a.created;
+  });
+  var groups = {};
+  sorted.forEach(function(o) {
+    var key = o.date || 'Без даты';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(o);
+  });
+  var keys = Object.keys(groups).sort();
+  var html = '';
+  keys.forEach(function(key) {
+    var items = groups[key];
+    var cls = dateGroupClass(key);
+    var label = dateLabel(key);
+    html += '<div class="date-group">';
+    html += '<div class="date-group-header ' + cls + '">' +
+      '<span class="ico">📅</span>' +
+      '<span>' + esc(label) + '</span>' +
+      '<span class="count">' + items.length + '</span>' +
+      '</div>';
+    html += items.map(function(o) { return driverCardHTML(o, false); }).join('');
+    html += '</div>';
+  });
+  return html;
+}
+
+function setDriverTab(tab) { driverTab = tab; render(); }
+
+function driverCardHTML(o, isDone) {
+  var initial = (o.name || '?').trim().charAt(0).toUpperCase();
+  var cleanPhone = (o.phone || '').replace(/[^\d+]/g, '');
+  var cardClass = isDone ? 'driver-card completed-card' : 'driver-card';
+
+  var dateHtml = '';
+  if (o.date) {
+    var cls = o.date === todayStr() ? 'today' : '';
+    dateHtml = '<div class="driver-date ' + cls + '">📅 ' + esc(dateLabel(o.date)) + '</div>';
+  }
+
+  return '<div class="' + cardClass + '">' +
+    '<div class="passenger">' +
+      '<div class="avatar">' + esc(initial) + '</div>' +
+      '<div class="name"><small>Пассажир</small>' + esc(o.name) + '</div>' +
+    '</div>' +
+    dateHtml +
+    '<div class="route">' +
+      '<span class="from"><b>Забрать</b>' + esc(o.from) + '</span>' +
+      '<div class="divider"></div>' +
+      '<span class="to"><b>Отвезти</b>' + esc(o.to) + '</span>' +
+    '</div>' +
+    '<a class="call-btn" href="tel:' + cleanPhone + '"><span>📞</span>Позвонить: ' + esc(o.phone) + '</a>' +
+    (isDone
+      ? '<button class="btn-primary btn-restore" onclick="changeStatus(\'' + o.id + '\',\'in_progress\')">↩️ Вернуть в работу</button>'
+      : '<button class="btn-primary" onclick="changeStatus(\'' + o.id + '\',\'completed\')">✅ Заказ выполнен</button>'
+    ) +
+  '</div>';
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+
+window.addEventListener('load', function() {
+  var saved = null;
+  try { saved = localStorage.getItem('basser_session'); } catch (e) {}
+  if (saved && users[saved]) {
+    currentUser = { login: saved, role: users[saved].role, name: users[saved].name };
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    startSync();
+  }
+});
+</script>
+</body>
+</html>
